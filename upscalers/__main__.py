@@ -20,7 +20,12 @@ def main() -> int:
         update_optipatcher, _ = optiscaler.check_optipatcher_update()
         update_amdxcffx64_amd, _ = amdxcffx64.check_amd_update()
         update_amdxcffx64_proton, _ = amdxcffx64.check_proton_update()
-        update_amdxcffx64 = update_amdxcffx64_amd or update_amdxcffx64_proton
+        update_amdxcffx64_adrenalin, _ = amdxcffx64.check_adrenalin_update()
+        update_amdxcffx64 = (
+            update_amdxcffx64_amd
+            or update_amdxcffx64_proton
+            or update_amdxcffx64_adrenalin
+        )
         update_fidelityfx = (
             update_dlss_swapper
             or update_optiscaler
@@ -28,12 +33,13 @@ def main() -> int:
             or update_amdxcffx64
         )
         update_streamline, _ = streamline.check_update()
-        log.crit(f"update dlss_swapper:      {update_dlss_swapper}")
-        log.crit(f"update optiscaler:        {update_optiscaler}")
-        log.crit(f"update optipatcher:       {update_optipatcher}")
-        log.crit(f"update amdxcffx64_amd:    {update_amdxcffx64_amd}")
-        log.crit(f"update amdxcffx64_proton: {update_amdxcffx64_proton}")
-        log.crit(f"update streamline:        {update_streamline}")
+        log.crit(f"update dlss_swapper:          {update_dlss_swapper}")
+        log.crit(f"update optiscaler:            {update_optiscaler}")
+        log.crit(f"update optipatcher:           {update_optipatcher}")
+        log.crit(f"update amdxcffx64_amd:        {update_amdxcffx64_amd}")
+        log.crit(f"update amdxcffx64_proton:     {update_amdxcffx64_proton}")
+        log.crit(f"update amdxcffx64_adrenalin:  {update_amdxcffx64_adrenalin}")
+        log.crit(f"update streamline:            {update_streamline}")
     else:
         update_dlss_swapper = update_optiscaler = update_amdxcffx64 = update_fidelityfx = update_streamline = True
 
