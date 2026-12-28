@@ -106,6 +106,8 @@ def package(manifest: dict, manifest_md5: str) -> None:
         if key
         not in {
             "known_dlls",
+            "manifest_signature_ecdsa",
+            "manifest_signature_ecdsa_date",
         }
     )
     for upscaler in upscalers:
