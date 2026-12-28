@@ -9,7 +9,14 @@ from concurrent.futures.thread import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from upscalers.common import config, get_local_version, github_event, log, repo_url
+from upscalers.common import (
+    config,
+    get_local_version,
+    github_event,
+    log,
+    repo_url,
+    user_agent,
+)
 
 _manifest_url = "https://raw.githubusercontent.com/beeradmoore/dlss-swapper-manifest-builder/refs/heads/main/manifest.json"
 _version_url = f"{repo_url}/version_dlss_swapper.txt"
@@ -50,7 +57,7 @@ def _download_file(url: str, dst: Path, *, checksum: str | None = None) -> None:
     request = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; WOW64; rv:40.0) Gecko/20100101 Proton/10.0"
+            "User-Agent": user_agent
         },
     )
     try:

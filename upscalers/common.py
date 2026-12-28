@@ -18,6 +18,7 @@ github_event = os.environ.get("UPSCALERS_EVENT", "test")
 
 repo_url = f"https://{github_user}.github.io/{github_repo}"
 
+user_agent = "Mozilla/5.0 (Windows NT 10.0; WOW64; rv:40.0) Gecko/20100101 Proton/10.0"
 
 def version_tuple(version: str) -> tuple:
     try:
@@ -158,5 +159,6 @@ __all__ = [
     "github_event",
     "log",
     "repo_url",
+    "user_agent",
     "version_tuple",
 ]
