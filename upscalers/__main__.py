@@ -13,6 +13,8 @@ def main() -> int:
 
     manfst, manfst_md5 = dlss_swapper.get_manifest()
     manfst.pop("known_dlls")
+    manfst.pop("manifest_signature_ecdsa")
+    manfst.pop("manifest_signature_ecdsa_date")
 
     if github_event == "schedule":
         update_dlss_swapper = dlss_swapper.check_update(manfst_md5)
