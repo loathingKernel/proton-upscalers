@@ -52,12 +52,13 @@ __amd_dlls: list[dict[str, str]] = [
         "download_url": "https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.3.1-win11-c.exe",
         "archived_path": "Packages/Drivers/Display/WT6A_INF/B025836/amdxcffx64.dll",
     },
-    {
-        "version": "4.1.1",
-        "referer_url": "https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-26-9-2.html",
-        "download_url": "https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.9.2-win11-c.exe",
-        "archived_path": "Packages/Drivers/Display/WT6A_INF/B026564/amdxcffx64.dll",
-    },
+    # Use Proton's 4.1.1
+    # {
+    #     "version": "4.1.1",
+    #     "referer_url": "https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-26-9-2.html",
+    #     "download_url": "https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.9.2-win11-c.exe",
+    #     "archived_path": "Packages/Drivers/Display/WT6A_INF/B026564/amdxcffx64.dll",
+    # },
     {
         "version": "4.1.2",
         "referer_url": "https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-26-10-1.html",
@@ -156,6 +157,27 @@ def package() -> dict:
     with amd_version_file.open("w") as out_ver_fd:
         out_ver_fd.write(amd_version)
 
+    # set in workflow
+    src_path = config.paths.sources.joinpath("proton_experimental")
+
+    in_file = src_path.joinpath("contrib", "amdxcffx64.dll")
+    with in_file.open("rb") as in_file_fd:
+        entry = create_redist(
+            in_file_fd.read(), "amdxcffx64", "4.1.1", "FSR4 Driver DLL"
+        )
+    group_entries.append(entry)
+
+    with src_path.joinpath("version").open("r") as proton_ver_fd:
+        proton_version = proton_ver_fd.read().strip().split(" ")[1]
+
+    proton_version_file = config.paths.assets.joinpath(
+        Path(unquote(urlparse(_proton_version_url).path)).name
+    )
+    with proton_version_file.open("w") as out_ver_fd:
+        out_ver_fd.write(proton_version)
+
+    group_entries = sorted(group_entries, key=lambda x: x["version"])
+
     return {"fsr_40_drv": group_entries}
 
 
@@ -164,6 +186,9 @@ if __name__ == "__main__":
 
     _amd_update = check_amd_update()
     pprint(_amd_update)
+
+    _proton_update = check_proton_update()
+    pprint(_proton_update)
 
     _entries = package()
     pprint(_entries)
