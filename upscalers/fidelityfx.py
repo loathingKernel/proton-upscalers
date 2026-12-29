@@ -1,3 +1,5 @@
+import multiprocessing
+from concurrent.futures.thread import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -49,28 +51,34 @@ _ffx4_files = [
 ]
 
 
+def _package(file: dict) -> tuple[str, list]:
+    group_entries = []
+    for version in _ffx4_versions:
+        url = _download_url(version["tag"], file["name"])
+
+        log.crit(f'Downloading file "{file["name"]}"')
+        try:
+            resp = requests.get(url, timeout=10)
+            resp.raise_for_status()
+        except requests.HTTPError as e:
+            log.crit(f'Failed to download "{file["name"]}"')
+            log.crit(f'Error: {e}')
+            continue
+        entry = create_redist(
+            resp.content, file["group"], version["version"], "FidelityFX FSR4"
+        )
+        group_entries.append(entry)
+    return file["group"], group_entries
+
+
 def package() -> dict:
     manifest_entries = {}
 
-    for file in _ffx4_files:
-        group_entries = []
-        for version in _ffx4_versions:
-            url = _download_url(version["tag"], file["name"])
-
-            log.crit(f'Downloading file "{file["name"]}"')
-            try:
-                resp = requests.get(url, timeout=10)
-                resp.raise_for_status()
-            except requests.HTTPError as e:
-                log.crit(f'Failed to download "{file["name"]}"')
-                log.crit(f'Error: {e}')
-                continue
-            entry = create_redist(
-                resp.content, file["group"], version["version"], "FidelityFX FSR4"
-            )
-            group_entries.append(entry)
-
-        manifest_entries[file["group"]] = group_entries
+    pool = ThreadPoolExecutor(multiprocessing.cpu_count())
+    with pool as executor:
+        for result in executor.map(_package, _ffx4_files):
+            group, entries = result
+            manifest_entries[group] = entries
 
     version_file = config.paths.assets.joinpath(
         Path(unquote(urlparse(_version_url).path)).name
@@ -84,7 +92,7 @@ def package() -> dict:
 if __name__ == "__main__":
     from pprint import pprint
 
-    entries = package()
-    pprint(entries)
+    _entries = package()
+    pprint(_entries)
 
 __all__ = ["package"]
