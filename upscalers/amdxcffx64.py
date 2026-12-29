@@ -1,5 +1,7 @@
+import multiprocessing
 import subprocess
 import urllib.request
+from concurrent.futures.thread import ThreadPoolExecutor
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import unquote, urlparse
@@ -107,37 +109,45 @@ def check_proton_update() -> tuple[bool, str]:
     return False, "0.0.0"
 
 
+def _package(item: dict) -> tuple[str, dict]:
+    log.crit(f'Downloading version "{item["version"]}"')
+    resp = requests.get(item["download_url"], headers=_headers(item["referer_url"]))
+    src_path = config.paths.sources.joinpath(item["version"])
+    src_path.mkdir(parents=True, exist_ok=True)
+    if not item["archived_path"]:
+        out_file = src_path.joinpath("amdxcffx64.dll")
+        with out_file.open("wb") as out_fd:
+            out_fd.write(resp.content)
+    else:
+        out_file = src_path.joinpath(Path(unquote(urlparse(item["download_url"]).path)).name)
+        with out_file.open("wb") as out_fd:
+            out_fd.write(resp.content)
+        _ = subprocess.call(
+            ["7z", "e", "-y", f"-o{src_path!s}", str(out_file), item["archived_path"]],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        out_file.unlink(missing_ok=True)
+    in_file = src_path.joinpath("amdxcffx64.dll")
+    with in_file.open("rb") as in_file_fd:
+        data = in_file_fd.read()
+    entry = create_redist(
+        data, "amdxcffx64", item["version"], "FSR4 Driver DLL"
+    )
+    amd_version = f"{item['version']}-{resp.headers['last-modified']}"
+    return amd_version, entry
+
+
 def package() -> dict:
     group_entries = []
 
     amd_version = __amd_dlls[0]["version"]
-    for item in __amd_dlls:
-        if __dll_download_exists(item):
-            log.crit(f'Downloading version "{item["version"]}"')
-            resp = requests.get(item["download_url"], headers=_headers(item["referer_url"]))
-            src_path = config.paths.sources.joinpath(item["version"])
-            src_path.mkdir(parents=True, exist_ok=True)
-            if not item["archived_path"]:
-                out_file = src_path.joinpath("amdxcffx64.dll")
-                with out_file.open("wb") as out_fd:
-                    out_fd.write(resp.content)
-            else:
-                out_file = src_path.joinpath(Path(unquote(urlparse(item["download_url"]).path)).name)
-                with out_file.open("wb") as out_fd:
-                    out_fd.write(resp.content)
-                _ = subprocess.call(
-                    ["7z", "e", "-y", f"-o{src_path!s}", str(out_file), item["archived_path"]],
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                )
-                out_file.unlink(missing_ok=True)
-            in_file = src_path.joinpath("amdxcffx64.dll")
-            with in_file.open("rb") as in_file_fd:
-                data = in_file_fd.read()
-            entry = create_redist(
-                data, "amdxcffx64", item["version"], "FSR4 Driver DLL"
-            )
-            amd_version = f"{item['version']}-{resp.headers['last-modified']}"
+
+    dlls = (item for item in __amd_dlls if __dll_download_exists(item))
+    pool = ThreadPoolExecutor(multiprocessing.cpu_count())
+    with pool as executor:
+        for result in executor.map(_package, dlls):
+            amd_version, entry = result
             group_entries.append(entry)
 
     amd_version_file = config.paths.assets.joinpath(
@@ -152,11 +162,11 @@ def package() -> dict:
 if __name__ == "__main__":
     from pprint import pprint
 
-    amd_update = check_amd_update()
-    pprint(amd_update)
+    _amd_update = check_amd_update()
+    pprint(_amd_update)
 
-    entries = package()
-    pprint(entries)
+    _entries = package()
+    pprint(_entries)
 
 
 __all__ = ["check_amd_update", "check_proton_update", "package"]
