@@ -29,7 +29,7 @@ def get_manifest() -> tuple[dict, str]:
     try:
         with urllib.request.urlopen(_manifest_url, timeout=10) as url_fd:
             _manifest_json = json.loads(url_fd.read())
-    except Exception as e:
+    except Exception as e:  #noqa: BLE001
         log.crit(f'Failed to download "{_manifest_url}"')
         log.crit(repr(e))
     else:

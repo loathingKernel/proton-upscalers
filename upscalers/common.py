@@ -24,7 +24,7 @@ def version_tuple(version: str) -> tuple:
     try:
         _version = tuple(version.lstrip("v").split("."))
         _version = tuple(int(s) for s in _version)
-    except Exception:
+    except Exception:  #noqa: BLE001
         _version = 0, 0, 0
     return _version
 
