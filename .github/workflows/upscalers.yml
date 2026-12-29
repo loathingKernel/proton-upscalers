@@ -14,10 +14,17 @@ permissions:
   id-token: write
   pages: write
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
 jobs:
   fetch:
     name: Fetch
     runs-on: ubuntu-latest
+    outputs:
+      exit_code: ${{ steps.assets.outputs.exit_code }}
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -44,6 +51,7 @@ jobs:
           ./steamcmd/steamcmd.sh +login anonymous +quit
           ./steamcmd/steamcmd.sh +force_install_dir $PWD/sources/proton_experimental +login anonymous +app_update 1493710 +quit
       - name: Make assets
+        id: assets
         env:
           UPSCALERS_USER: ${{ github.repository_owner }}
           UPSCALERS_REPO: ${{ github.repository }}
@@ -51,15 +59,17 @@ jobs:
         run: |
           python3 -m upscalers
       - uses: actions/upload-pages-artifact@v5
+        if: ${{ steps.assets.outputs.exit_code == '0' }}
         id: deployment
         with:
           path: assets/
 
   deploy:
     name: Deploy
+    if: ${{ needs.fetch.outputs.exit_code == '0' }}
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ needs.fetch.outputs.page_url }}
     runs-on: ubuntu-slim
     needs: fetch
     steps:

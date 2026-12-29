@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 
 from upscalers import amdxcffx64, dlss_swapper, fidelityfx, optiscaler, streamline
@@ -43,7 +44,7 @@ def main() -> int:
         (update_dlss_swapper, update_optiscaler, update_amdxcffx64, update_fidelityfx, update_streamline)
     ):
         log.crit("Nothing to do")
-        return 1
+        return 199
 
     dlss_swapper.package(manfst, manfst_md5)
 
@@ -67,4 +68,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     ec = main()
-    sys.exit(ec)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as gh_out_fd:
+            gh_out_fd.write(f"exit_code={ec}\n")
+    sys.exit(0)
