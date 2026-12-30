@@ -24,7 +24,7 @@ def _download_url(tag: str, file: str) -> str:
     return f"https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/refs/tags/{tag}/Kits/FidelityFX/signedbin/{file}"
 
 
-def get_releases() -> dict:
+def get_releases() -> list[dict]:
     return get_github_releases(_github_api_url)
 
 

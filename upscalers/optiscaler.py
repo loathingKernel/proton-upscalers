@@ -26,17 +26,21 @@ _patcher_github_api_url = "https://api.github.com/repos/optiscaler/OptiPatcher/r
 _patcher_version_url = f"{repo_url}/version_optipatcher.txt"
 
 
-def get_optiscaler_releases() -> dict:
-    return get_github_releases(_scaler_github_api_url)
+def _optiscaler_release_mask(releases: list[dict]) -> list[dict]:
+    return [release for release in releases if release["tag_name"].startswith("v")]
 
 
-def get_optipatcher_releases() -> dict:
+def get_optiscaler_releases() -> list[dict]:
+    return get_github_releases(_scaler_github_api_url, mask=_optiscaler_release_mask)
+
+
+def get_optipatcher_releases() -> list[dict]:
     return get_github_releases(_patcher_github_api_url)
 
 
 def check_optiscaler_update() -> tuple[bool, str]:
     return check_github_update(
-        "optiscaler", _scaler_github_api_url, _scaler_version_url
+        "optiscaler", _scaler_github_api_url, _scaler_version_url, mask=_optiscaler_release_mask
     )
 
 
@@ -233,7 +237,7 @@ if __name__ == "__main__":
 
     _update, _ = check_optiscaler_update()
     if _update:
-        entries = package()
-        pprint(entries)
+        _entries = package()
+        pprint(_entries)
 
 __all__ = ["check_optipatcher_update", "check_optiscaler_update", "package"]

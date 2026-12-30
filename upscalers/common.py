@@ -1,4 +1,3 @@
-import functools
 import hashlib
 import io
 import lzma
@@ -8,6 +7,7 @@ import urllib.error
 import urllib.request
 from functools import wraps
 from pathlib import Path
+from typing import Callable
 
 import requests
 from orjson import orjson
@@ -72,15 +72,17 @@ log = Log()
 config = Config()
 
 
-@functools.cache
-def get_github_releases(url: str) -> dict:
+def get_github_releases(url: str, *, mask: Callable[[list], list] | None = None) -> list[dict]:
+    releases = []
     try:
         resp = requests.get(url, timeout=5)
         data = resp.content.decode("utf-8")
-        return orjson.loads(data)
+        releases = orjson.loads(data)
     except requests.exceptions.Timeout:
         pass
-    return {}
+    if mask is not None:
+        releases = mask(releases)
+    return releases
 
 
 def get_local_version(url: str) -> str:
@@ -96,9 +98,9 @@ def get_local_version(url: str) -> str:
 
 
 def check_github_update(
-    name: str, releases_url: str, version_url: str, *, comparator: str = "tag"
+    name: str, releases_url: str, version_url: str, *, comparator: str = "tag", mask: Callable[[list], list] | None = None
 ) -> tuple[bool, str]:
-    releases = get_github_releases(releases_url)
+    releases = get_github_releases(releases_url, mask=mask)
     if not releases:
         return False, ""
     release = releases[0]

@@ -21,7 +21,7 @@ _github_api_url = "https://api.github.com/repos/NVIDIA-RTX/Streamline/releases"
 _version_url = f"{repo_url}/version_streamline.txt"
 
 
-def get_releases() -> dict:
+def get_releases() -> list[dict]:
     return get_github_releases(_github_api_url)
 
 
